@@ -17,15 +17,17 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'recloudstream/cloudstream'
     runs-on: ubuntu-latest
     steps:
     - name: Generate access token
       id: generate_token
-      uses: tibdex/github-app-token@v2
+      uses: actions/create-github-app-token@v3
       with:
-        app_id: ${{ secrets.GH_APP_ID }}
-        private_key: ${{ secrets.GH_APP_KEY }}
-        repository: "recloudstream/secrets"
+        app-id: ${{ secrets.GH_APP_ID }}
+        private-key: ${{ secrets.GH_APP_KEY }}
+        owner: recloudstream
+        repositories: "secrets"
 
     - uses: actions/checkout@v6
 
