@@ -1,6 +1,4 @@
 import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
-import org.jetbrains.dokka.gradle.engine.parameters.KotlinPlatform
-import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -52,8 +50,10 @@ abstract class GenerateGitHashTask : DefaultTask() {
 
 val generateGitHash = tasks.register<GenerateGitHashTask>("generateGitHash") {
     val gitDir = layout.projectDirectory.dir("../.git")
-    if (gitDir.asFile.exists()) {
+    if (gitDir.file("HEAD").asFile.exists()) {
         headFile.set(gitDir.file("HEAD"))
+    }
+    if (gitDir.dir("refs/heads").asFile.exists()) {
         headsDir.set(gitDir.dir("refs/heads"))
     }
     outputDir.set(layout.buildDirectory.dir("generated/git"))
@@ -99,9 +99,6 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = libs.versions.versionCode.get().toInt()
         versionName = libs.versions.versionName.get()
-        
-        // Strip out unused resources and languages to make APK smaller for TV
-        resConfigs("en", "hi")
 
         manifestPlaceholders["target_sdk_version"] = libs.versions.targetSdk.get()
 
@@ -168,12 +165,9 @@ android {
         targetCompatibility = JavaVersion.toVersion(javaTarget.target)
     }
 
-    java {
-        // Use Java 17 toolchain even if a higher JDK runs the build.
-        // We still use Java 8 for now which higher JDKs have deprecated.
-        toolchain {
-            languageVersion.set(JavaLanguageVersion.of(libs.versions.jdkToolchain.get()))
-        }
+    androidResources {
+        // Strip out unused language resources to keep the APK smaller for TV
+        localeFilters.addAll(listOf("en", "hi"))
     }
 
     lint {
@@ -194,6 +188,12 @@ android {
     }
 
     namespace = "com.lagradost.cloudstream3"
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.jdkToolchain.get()))
+    }
 }
 
 dependencies {
